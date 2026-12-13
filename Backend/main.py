@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
 from backend import crud, schemas, models
-from backend.database import get_db, test_connection
+from backend.database import get_db, test_connection, create_tables
 from backend.auth import create_access_token, get_current_user
 
 
@@ -13,6 +13,10 @@ app = FastAPI(
     version="1.0.0",
     description="Backend API for package delivery management"
 )
+
+@app.on_event("startup")
+def startup():
+    create_tables()
 
 # CORS CONFIGURATION
 app.add_middleware(

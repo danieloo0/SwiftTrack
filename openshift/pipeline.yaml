@@ -1,0 +1,74 @@
+﻿
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: swifttrack-pipeline
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: swifttrack-pipeline-role
+rules:
+  - apiGroups: ["build.openshift.io"]
+    resources: ["buildconfigs"]
+    verbs: ["get"]
+  - apiGroups: ["build.openshift.io"]
+    resources: ["buildconfigs/instantiate"]
+    verbs: ["create"]
+  - apiGroups: ["build.openshift.io"]
+    resources: ["builds"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["image.openshift.io"]
+    resources: ["imagestreamtags"]
+    verbs: ["get"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "patch", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: swifttrack-pipeline-rolebinding
+subjects:
+  - kind: ServiceAccount
+    name: swifttrack-pipeline
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: swifttrack-pipeline-role
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: swifttrack-s2i-build-deploy
+spec:
+  steps:
+    - name: build-and-deploy
+      image: registry.redhat.io/openshift4/ose-cli:latest
+      script: |
+        #!/usr/bin/env bash
+        set -euo pipefail
+
+        echo "Starting S2I build..."
+        oc start-build swifttrack-backend-s2i --wait
+
+        echo "Updating test deployment..."
+        oc set image deployment/swifttrack-backend-s2i-test swifttrack-backend-s2i=image-registry.openshift-image-registry.svc:5000/danielooo2-dev/swifttrack-backend-s2i:latest
+
+        echo "Restarting test deployment to pull the new image..."
+        oc rollout restart deployment/swifttrack-backend-s2i-test
+
+        echo "Waiting for deployment..."
+        oc rollout status deployment/swifttrack-backend-s2i-test --timeout=300s
+
+        echo "S2I build and test deployment completed successfully."
+---
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: swifttrack-s2i-pipeline
+spec:
+  tasks:
+    - name: build-and-deploy
+      taskRef:
+        name: swifttrack-s2i-build-deploy

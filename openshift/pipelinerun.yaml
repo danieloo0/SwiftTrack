@@ -1,0 +1,10 @@
+﻿
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: swifttrack-s2i-run-final
+spec:
+  pipelineRef:
+    name: swifttrack-s2i-pipeline
+  taskRunTemplate:
+    serviceAccountName: swifttrack-pipeline

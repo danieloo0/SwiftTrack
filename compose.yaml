@@ -79,7 +79,7 @@ services:
     # Expose frontend on port 8080
     # Map host port 8080 to container port 80
     ports:
-      - "8080:80"
+      - "8080:8080"
 
     networks:
       - swifttrack-network

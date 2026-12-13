@@ -12,7 +12,7 @@ spec:
   source:
     type: Git
     git:
-      uri: https://github.com/danieloo0/SwiftTrack-Phase2.git
+      uri: https://github.com/danieloo0/SwiftTrack.git
     contextDir: Backend
   strategy:
     type: Source
@@ -28,3 +28,4 @@ spec:
   triggers:
     - type: ConfigChange
     - type: ImageChange
+

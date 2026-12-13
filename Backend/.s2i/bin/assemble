@@ -1,7 +1,9 @@
 #!/bin/bash
 set -e
 
+cd /tmp/src
+
 python -m pip install --no-cache-dir -r requirements.txt
 
-mkdir -p backend
-cp *.py backend/
+mkdir -p /opt/app-root/src/backend
+cp -a ./*.py /opt/app-root/src/backend/

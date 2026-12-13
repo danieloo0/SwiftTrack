@@ -1,0 +1,30 @@
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: swifttrack-backend-s2i
+  namespace: danielooo2-dev
+  labels:
+    build: swifttrack-backend-s2i
+spec:
+  failedBuildsHistoryLimit: 5
+  successfulBuildsHistoryLimit: 5
+  runPolicy: Serial
+  source:
+    type: Git
+    git:
+      uri: https://github.com/danieloo0/SwiftTrack-Phase2.git
+    contextDir: Backend
+  strategy:
+    type: Source
+    sourceStrategy:
+      from:
+        kind: ImageStreamTag
+        name: python:3.12-ubi9
+        namespace: openshift
+  output:
+    to:
+      kind: ImageStreamTag
+      name: swifttrack-backend-s2i:latest
+  triggers:
+    - type: ConfigChange
+    - type: ImageChange

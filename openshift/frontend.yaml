@@ -1,0 +1,36 @@
+﻿
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: swifttrack-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: swifttrack-frontend
+  template:
+    metadata:
+      labels:
+        app: swifttrack-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: docker.io/danieloo2/swifttrack-frontend@sha256:a9c4e2d3fde9e367ecbdd3167144cbc5fe079317f6b6c62d02ca117edf4cb61e
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: swifttrack-frontend
+spec:
+  selector:
+    app: swifttrack-frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+  type: ClusterIP
+

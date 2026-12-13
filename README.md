@@ -1,91 +1,216 @@
-# SwiftTrack -Phase 2
+# SwiftTrack – Package Tracking Application
 
-## Project Description
-SwiftTrack is a package tracking application containerized using Podman.
-The project contains three main services:
-- Frontend: Angular application served using Nginx.
-- Backend: FastAPI application using Python.
-- Database: PostgreSQL.
+## About the Project
 
-## Project Structure
-- Backend/: Backend source code and Containerfile.
-- Frontend/: Frontend source code, Nginx configuration, and Containerfile.
-- Database/: Database Containerfile.
-- compose.yaml: Podman Compose configuration.
-- .env.example: Example environment configuration.
+SwiftTrack is a package tracking application developed as part of our Software Engineering coursework.
 
-## Technologies
+The application has three main parts:
+
+- **Frontend:** An Angular application that users interact with.
+- **Backend:** A FastAPI application that handles requests and communicates with the database.
+- **Database:** PostgreSQL, which stores the application data.
+
+In Phase 2, we focused on running the application using Podman and Podman Compose. In Phase 3, we deployed the application to OpenShift and made it accessible through a public URL.
+
+## Technologies Used
+
+- Angular
+- Python and FastAPI
+- PostgreSQL
+- Nginx
 - Podman
 - Podman Compose
-- FastAPI
-- Angular
-- Nginx
-- PostgreSQL
+- OpenShift and Kubernetes
+- Git and GitHub
+
+## Project Structure
+
+- `Backend/` – Backend source code and Containerfile.
+- `Frontend/` – Angular source code, Nginx configuration, and Containerfile.
+- `Database/` – Database Containerfile.
+- `openshift/` – YAML files used for the OpenShift deployment.
+- `compose.yaml` – Configuration for running the application with Podman Compose.
+- `.env.example` – Example environment variables.
 
 ## Docker Hub Images
-- Backend: docker.io/danieloo2/swifttrack-backend:latest
-- Frontend: docker.io/danieloo2/swifttrack-frontend:latest
-- Database: docker.io/danieloo2/swifttrack-database:latest
 
-## Prerequisites
+The application images are available on Docker Hub:
+
+- Backend: `docker.io/danieloo2/swifttrack-backend:latest`
+- Frontend: `docker.io/danieloo2/swifttrack-frontend`
+- Database: `docker.io/danieloo2/swifttrack-database:latest`
+
+---
+
+## Phase 2 – Running with Podman
+
+### Requirements
+
+Before running the application, make sure you have installed:
+
 - Podman
 - Python
 - podman-compose
 
-Install Podman Compose:
+Install Podman Compose using:
+
+```bash
 pip install podman-compose
+```
 
-## Setup
+### Running the Application
 
-Create the Podman network:
+First, create the network and database volume:
+
+```bash
 podman network create swifttrack-network
-
-Create the persistent database volume:
 podman volume create swifttrack-db-data
+```
 
-Create the secrets:
+Create the required secrets:
+
+```bash
 podman secret create db_password ./secrets/db_password.txt
 podman secret create jwt_secret ./secrets/jwt_secret.txt
+```
 
-Make sure the secrets files exist locally before running these commands.
-Never upload the secrets folder or .env file to GitHub.
+Make sure the secret files exist on your computer before running these commands.
 
-## Approach 1 - Manual Deployment
+### Using Podman Compose
 
-Build the images from the project root:
+To start the application:
 
-podman build -t localhost/swifttrack-backend:latest -f Backend/Containerfile .
-podman build -t localhost/swifttrack-frontend:latest -f Frontend/Containerfile .
-podman build -t localhost/swifttrack-database:latest -f Database/Containerfile .
-
-Run the database, backend, and frontend containers manually using Podman.
-Connect all containers to swifttrack-network and configure the required environment variables, secrets, ports, and volume.
-
-Access the application:
-http://localhost:8080
-
-Backend API documentation:
-http://localhost:8000/docs
-
-## Approach 2 - Podman Compose
-
-Start all services:
+```bash
 podman-compose up -d
+```
 
-Check service status:
+To check the running containers:
+
+```bash
 podman-compose ps
+```
 
-Stop all services:
+To stop the application:
+
+```bash
 podman-compose down
+```
 
-Access the application:
-http://localhost:8080
+Once the containers are running, open:
 
-## Verification
-The application was tested using both manual Podman deployment and Podman Compose.
-The frontend communicates with the backend, and the backend connects to PostgreSQL.
-The database uses a persistent named volume.
+`http://localhost:8080`
 
-## Security
-Passwords and JWT credentials are managed using Podman Secrets.
-Sensitive environment and secret files are excluded using .gitignore.
+The backend API documentation is available at:
+
+`http://localhost:8000/docs`
+
+---
+
+## Phase 3 – Running on OpenShift
+
+For Phase 3, we deployed the same application on OpenShift. Instead of running everything locally, OpenShift manages the frontend, backend, and database as separate deployments.
+
+### What We Used
+
+- An OpenShift Developer Sandbox account.
+- OpenShift CLI (`oc`).
+- Podman.
+- Git.
+- Docker Hub.
+
+### OpenShift Configuration
+
+All deployment configuration files are stored in the `openshift/` folder:
+
+| File | What it does |
+|---|---|
+| `database.yaml` | Creates the PostgreSQL database, its Service, and persistent storage. |
+| `backend.yaml` | Deploys the FastAPI backend and creates its Service. |
+| `frontend.yaml` | Deploys the Angular frontend and creates its Service. |
+| `route.yaml` | Exposes the frontend through a public HTTPS URL. |
+
+We also created an OpenShift Secret called `swifttrack-secrets` to store the database password and JWT secret.
+
+### Deploying the Application
+
+First, log in to OpenShift using the CLI:
+
+```bash
+oc login --server=<OPENSHIFT_API_URL> --token=<YOUR_TOKEN>
+```
+
+Select the project:
+
+```bash
+oc project danielooo2-dev
+```
+
+Create the Secret if it does not already exist:
+
+```bash
+oc create secret generic swifttrack-secrets --from-file=db_password=./secrets/db_password.txt --from-file=jwt_secret=./secrets/jwt_secret.txt
+```
+
+The secret files must contain the credentials required by the application. Keep them private and never upload them to GitHub.
+
+Apply the YAML files from the project root:
+
+```bash
+oc apply -f openshift/database.yaml
+oc apply -f openshift/backend.yaml
+oc apply -f openshift/frontend.yaml
+oc apply -f openshift/route.yaml
+```
+
+### Checking the Deployment
+
+To check whether the application components are running:
+
+```bash
+oc get pods
+```
+
+To see the Services:
+
+```bash
+oc get services
+```
+
+To check database storage:
+
+```bash
+oc get pvc
+```
+
+To get the public Route:
+
+```bash
+oc get route
+```
+
+### Accessing SwiftTrack
+
+The deployed application is available here:
+
+https://swifttrack-danielooo2-dev.apps.rm1.0a51.p1.openshiftapps.com
+
+The frontend is exposed publicly through the Route, while the backend and database communicate through internal OpenShift Services.
+
+### Testing
+
+We checked that all three application components were running successfully. We also verified that the backend could connect to PostgreSQL and that the frontend was accessible through the public Route.
+
+The YAML files can be validated without applying changes using:
+
+```bash
+oc apply --dry-run=server -f openshift/
+```
+
+---
+
+## A Few Security Notes
+
+- Don't upload passwords, JWT secrets, API tokens, or the `secrets/` folder to GitHub.
+- Keep local `.env` files private.
+- OpenShift Secrets are used to provide sensitive values to the application.
+- The database uses a PersistentVolumeClaim so its data is not lost when the database Pod restarts.

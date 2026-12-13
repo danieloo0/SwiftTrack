@@ -1,0 +1,77 @@
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: swifttrack-db-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: gp3
+  resources:
+    requests:
+      storage: 1Gi
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: swifttrack-database
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: swifttrack-database
+  template:
+    metadata:
+      labels:
+        app: swifttrack-database
+    spec:
+      containers:
+        - name: database
+          image: docker.io/danieloo2/swifttrack-database:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: swifttrack
+            - name: POSTGRES_USER
+              value: swifttrack_user
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: swifttrack-secrets
+                  key: db_password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: database-storage
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - swifttrack_user
+                - -d
+                - swifttrack
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: database-storage
+          persistentVolumeClaim:
+            claimName: swifttrack-db-pvc
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: swifttrack-database
+spec:
+  selector:
+    app: swifttrack-database
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+  type: ClusterIP
